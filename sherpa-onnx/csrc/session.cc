@@ -688,6 +688,26 @@ Ort::SessionOptions GetSessionOptionsImpl(
 #if defined(_WIN32) && SHERPA_ONNX_ENABLE_DIRECTML == 1
       sess_opts.DisableMemPattern();
       sess_opts.SetExecutionMode(ORT_SEQUENTIAL);
+      sess_opts.SetInterOpNumThreads(1);
+
+      if (!has_graph_optimization_level) {
+        sess_opts.SetGraphOptimizationLevel(
+            GraphOptimizationLevel::ORT_ENABLE_BASIC);
+      }
+
+      for (const auto &kv : config) {
+        const std::string prefix = "FreeDimension.";
+
+        if (kv.first.compare(0, prefix.size(), prefix) == 0) {
+          const std::string name = kv.first.substr(prefix.size());
+          const int64_t value = std::stoll(kv.second);
+
+          Ort::ThrowOnError(
+              Ort::GetApi().AddFreeDimensionOverrideByName(
+                  sess_opts, name.c_str(), value));
+        }
+      }
+
       int32_t device_id = 0;
       OrtStatus *status =
           OrtSessionOptionsAppendExecutionProvider_DML(sess_opts, device_id);
