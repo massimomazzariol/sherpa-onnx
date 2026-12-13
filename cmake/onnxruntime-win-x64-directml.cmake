@@ -23,17 +23,17 @@ if(location_onnxruntime_header_dir AND location_onnxruntime_lib)
     message("Use preinstall onnxruntime with directml: ${location_onnxruntime_lib}")
 else()
 
-    set(onnxruntime_URL  "https://globalcdn.nuget.org/packages/microsoft.ml.onnxruntime.directml.1.14.1.nupkg")
-    set(onnxruntime_HASH "SHA256=c8ae7623385b19cd5de968d0df5383e13b97d1b3a6771c9177eac15b56013a5a")
+    set(onnxruntime_URL  "https://globalcdn.nuget.org/packages/microsoft.ml.onnxruntime.directml.1.24.4.nupkg")
+    set(onnxruntime_HASH "SHA256=57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681")
 
     # If you don't have access to the Internet,
     # please download onnxruntime to one of the following locations.
     # You can add more if you want.
     set(possible_file_locations
-        $ENV{HOME}/Downloads/microsoft.ml.onnxruntime.directml.1.14.1.nupkg
-        ${PROJECT_SOURCE_DIR}/microsoft.ml.onnxruntime.directml.1.14.1.nupkg
-        ${PROJECT_BINARY_DIR}/microsoft.ml.onnxruntime.directml.1.14.1.nupkg
-        /tmp/microsoft.ml.onnxruntime.directml.1.14.1.nupkg
+        $ENV{HOME}/Downloads/microsoft.ml.onnxruntime.directml.1.24.4.nupkg
+        ${PROJECT_SOURCE_DIR}/microsoft.ml.onnxruntime.directml.1.24.4.nupkg
+        ${PROJECT_BINARY_DIR}/microsoft.ml.onnxruntime.directml.1.24.4.nupkg
+        /tmp/microsoft.ml.onnxruntime.directml.1.24.4.nupkg
     )
 
     foreach(f IN LISTS possible_file_locations)
@@ -99,14 +99,14 @@ endif()
 
 # Setup DirectML
 
-set(directml_URL "https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML/1.15.0")
-set(directml_HASH "SHA256=10d175f8e97447712b3680e3ac020bbb8eafdf651332b48f09ffee2eec801c23")
+set(directml_URL "https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML/1.15.4")
+set(directml_HASH "SHA256=4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9")
 
 set(possible_directml_file_locations
-    $ENV{HOME}/Downloads/Microsoft.AI.DirectML.1.15.0.nupkg
-    ${PROJECT_SOURCE_DIR}/Microsoft.AI.DirectML.1.15.0.nupkg
-    ${PROJECT_BINARY_DIR}/Microsoft.AI.DirectML.1.15.0.nupkg
-    /tmp/Microsoft.AI.DirectML.1.15.0.nupkg
+    $ENV{HOME}/Downloads/Microsoft.AI.DirectML.1.15.4.nupkg
+    ${PROJECT_SOURCE_DIR}/Microsoft.AI.DirectML.1.15.4.nupkg
+    ${PROJECT_BINARY_DIR}/Microsoft.AI.DirectML.1.15.4.nupkg
+    /tmp/Microsoft.AI.DirectML.1.15.4.nupkg
 )
 
 foreach(f IN LISTS possible_directml_file_locations)
