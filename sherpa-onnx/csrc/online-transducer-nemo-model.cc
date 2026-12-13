@@ -9,7 +9,9 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
+#include <iostream>
 #include <numeric>
 #include <sstream>
 #include <string>
@@ -137,6 +139,19 @@ bool ReadPromptIdFromMetadata(const Ort::ModelMetadata &meta_data,
 
 }  // namespace
 
+static Ort::SessionOptions GetComponentOptions(
+    const OnlineModelConfig &config, const char *env_name) {
+  OnlineModelConfig local_config = config;
+
+  const char *provider = std::getenv(env_name);
+
+  if (provider && *provider) {
+    local_config.provider_config.provider = provider;
+  }
+
+  return GetSessionOptions(local_config);
+}
+
 class OnlineTransducerNeMoModel::Impl {
  public:
   explicit Impl(const OnlineModelConfig &config)
@@ -149,11 +164,13 @@ class OnlineTransducerNeMoModel::Impl {
     InitEncoder(nullptr, 0);
 
     decoder_sess_ = std::make_unique<Ort::Session>(
-        env_, SHERPA_ONNX_TO_ORT_PATH(config.transducer.decoder), sess_opts_);
+        env_, SHERPA_ONNX_TO_ORT_PATH(config.transducer.decoder),
+        GetComponentOptions(config, "NEMOTRON_DECODER_PROVIDER"));
     InitDecoder(nullptr, 0);
 
     joiner_sess_ = std::make_unique<Ort::Session>(
-        env_, SHERPA_ONNX_TO_ORT_PATH(config.transducer.joiner), sess_opts_);
+        env_, SHERPA_ONNX_TO_ORT_PATH(config.transducer.joiner),
+        GetComponentOptions(config, "NEMOTRON_JOINER_PROVIDER"));
     InitJoiner(nullptr, 0);
   }
 
@@ -224,6 +241,74 @@ class OnlineTransducerNeMoModel::Impl {
     auto out = encoder_sess_->Run(
         {}, encoder_input_names_ptr_.data(), inputs.data(), inputs.size(),
         encoder_output_names_ptr_.data(), encoder_output_names_ptr_.size());
+    if (std::getenv("NEMOTRON_TRACE")) {
+      static int trace_chunk = 0;
+      ++trace_chunk;
+
+      if (trace_chunk <= 24) {
+        for (size_t t = 0; t < out.size(); ++t) {
+          auto info = out[t].GetTensorTypeAndShapeInfo();
+
+          if (info.GetElementType() !=
+              ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+            continue;
+          }
+
+          const float *data = out[t].GetTensorData<float>();
+          size_t count = info.GetElementCount();
+
+          size_t finite = 0;
+          size_t nan_count = 0;
+          size_t inf_count = 0;
+          size_t zeros = 0;
+
+          double squares = 0.0;
+          float minimum = 0.0f;
+          float maximum = 0.0f;
+
+          for (size_t i = 0; i < count; ++i) {
+            float v = data[i];
+
+            if (std::isnan(v)) {
+              ++nan_count;
+              continue;
+            }
+
+            if (std::isinf(v)) {
+              ++inf_count;
+              continue;
+            }
+
+            if (finite == 0) {
+              minimum = maximum = v;
+            } else {
+              minimum = std::min(minimum, v);
+              maximum = std::max(maximum, v);
+            }
+
+            ++finite;
+            if (v == 0.0f) ++zeros;
+            squares += static_cast<double>(v) * v;
+          }
+
+          std::cerr
+              << "ENC_TRACE"
+              << " chunk=" << trace_chunk
+              << " tensor=" << t
+              << " count=" << count
+              << " nan=" << nan_count
+              << " inf=" << inf_count
+              << " zero_pct="
+              << (count ? 100.0 * zeros / count : 0.0)
+              << " min=" << minimum
+              << " max=" << maximum
+              << " rms="
+              << (finite ? std::sqrt(squares / finite) : 0.0)
+              << std::endl;
+        }
+      }
+    }
+
     // out[0]: logit
     // out[1] logit_length
     // out[2:] states_next
